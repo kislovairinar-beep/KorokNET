@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель администратора — Корочки.есть</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+        .card-shadow { box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: none; border-radius: 20px; }
+        .btn-primary { background: #6c63ff; border: none; }
+        .btn-primary:hover { background: #5a52d5; }
+        .logo-text { color: #6c63ff; font-weight: 700; }
+        .status-badge { font-size: 0.8rem; padding: 5px 14px; border-radius: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white rounded-3 shadow-sm p-3 mb-4">
+            <div class="container-fluid">
+                <span class="navbar-brand fw-bold logo-text"><i class="bi bi-mortarboard-fill me-2"></i>Корочки.есть</span>
+                <div class="d-flex align-items-center">
+                    <span class="navbar-text me-3"><i class="bi bi-shield-lock me-1"></i>Админ</span>
+                    <button id="logoutBtn" class="btn btn-outline-danger btn-sm">Выйти</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="card card-shadow p-4">
+            <h4 class="mb-3"><i class="bi bi-database me-2"></i>Все заявки пользователей</h4>
+            <div id="allApplications"></div>
+        </div>
+
+        <!-- Отзывы -->
+        <div class="card card-shadow p-4 mt-4">
+            <h5><i class="bi bi-chat-left-text me-2"></i>Отзывы пользователей</h5>
+            <div id="reviewsList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Проверка прав
+        const current = JSON.parse(sessionStorage.getItem('korochki_current_user'));
+        if (!current || current.login !== 'Admin') {
+            window.location.href = 'index.html';
+        }
+
+        function renderApplications() {
+            const apps = JSON.parse(localStorage.getItem('korochki_applications')) || [];
+            const container = document.getElementById('allApplications');
+
+            if (apps.length === 0) {
+                container.innerHTML = `<div class="text-center text-muted py-3">Нет заявок</div>`;
+                return;
+            }
+
+            let html = `<div class="table-responsive"><table class="table table-hover">
+                <thead><tr><th>Курс</th><th>Дата</th><th>Оплата</th><th>Пользователь</th><th>Статус</th></tr></thead><tbody>`;
+            apps.forEach(app => {
+                const statusColor = app.status === 'Новая' ? 'bg-primary' : app.status === 'В работе' ? 'bg-warning' : 'bg-success';
+                html += `
+                    <tr>
+                        <td><strong>${app.course}</strong></td>
+                        <td>${app.date}</td>
+                        <td>${app.payment}</td>
+                        <td>${app.username}</td>
+                        <td><span class="badge ${statusColor} status-badge">${app.status}</span></td>
+                    </tr>
+                `;
+            });
+            html += `</tbody></table></div>`;
+            container.innerHTML = html;
+        }
+
+        function renderReviews() {
+            const reviews = JSON.parse(localStorage.getItem('korochki_reviews')) || [];
+            const container = document.getElementById('reviewsList');
+            if (reviews.length === 0) {
+                container.innerHTML = `<div class="text-muted">Отзывов пока нет</div>`;
+                return;
+            }
+            let html = `<div class="list-group">`;
+            reviews.slice().reverse().forEach(r => {
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>${r.user}</strong>
+                            <small class="text-muted">${r.date}</small>
+                        </div>
+                        <p class="mb-0">${r.text}</p>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        renderApplications();
+        renderReviews();
+
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            sessionStorage.removeItem('korochki_current_user');
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои заявки — Корочки.есть</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+        .card-shadow { box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: none; border-radius: 20px; }
+        .btn-primary { background: #6c63ff; border: none; }
+        .btn-primary:hover { background: #5a52d5; }
+        .btn-outline-secondary:hover { background: #f0f0f0; }
+        .logo-text { color: #6c63ff; font-weight: 700; }
+        .status-badge { font-size: 0.8rem; padding: 5px 12px; border-radius: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <!-- Навигация -->
+        <nav class="navbar navbar-expand-lg navbar-light bg-white rounded-3 shadow-sm p-3 mb-4">
+            <div class="container-fluid">
+                <span class="navbar-brand fw-bold logo-text"><i class="bi bi-mortarboard-fill me-2"></i>Корочки.есть</span>
+                <div class="d-flex align-items-center">
+                    <span class="navbar-text me-3"><i class="bi bi-person-circle me-1"></i><span id="userName">Загрузка...</span></span>
+                    <a href="formzayvki.html" class="btn btn-primary btn-sm me-2"><i class="bi bi-plus-circle"></i> Новая заявка</a>
+                    <button id="logoutBtn" class="btn btn-outline-danger btn-sm">Выйти</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Содержание -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card card-shadow p-4">
+                    <h4 class="mb-3"><i class="bi bi-list-check me-2"></i>Мои заявки</h4>
+                    <div id="applicationsList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Отзыв -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card card-shadow p-4">
+                    <h5><i class="bi bi-chat-left-quote me-2"></i>Оставить отзыв</h5>
+                    <form id="reviewForm">
+                        <div class="mb-3">
+                            <textarea id="reviewText" class="form-control" rows="3" placeholder="Поделитесь впечатлениями о качестве образовательных услуг..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary">Отправить отзыв</button>
+                        <div id="reviewMessage" class="mt-2"></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Проверка авторизации
+        const current = JSON.parse(sessionStorage.getItem('korochki_current_user'));
+        if (!current || current.login === 'Admin') {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('userName').textContent = current.fio || current.login;
+
+        // Загрузка заявок
+        function loadApplications() {
+            const apps = JSON.parse(localStorage.getItem('korochki_applications')) || [];
+            const userApps = apps.filter(a => a.username === current.login);
+            const container = document.getElementById('applicationsList');
+
+            if (userApps.length === 0) {
+                container.innerHTML = `<div class="text-center text-muted py-3"><i class="bi bi-inbox me-2"></i>У вас пока нет заявок</div>`;
+                return;
+            }
+
+            let html = `<div class="list-group">`;
+            userApps.forEach(app => {
+                const statusColor = app.status === 'Новая' ? 'bg-primary' : app.status === 'В работе' ? 'bg-warning' : 'bg-success';
+                html += `
+                    <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">${app.course}</h6>
+                            <small class="text-muted"><i class="bi bi-calendar3 me-1"></i>${app.date} · <i class="bi bi-credit-card me-1"></i>${app.payment}</small>
+                        </div>
+                        <span class="badge ${statusColor} status-badge">${app.status}</span>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        loadApplications();
+
+        // Отзыв
+        document.getElementById('reviewForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const text = document.getElementById('reviewText').value.trim();
+            if (text.length < 3) {
+                document.getElementById('reviewMessage').innerHTML = `<div class="alert alert-warning">Отзыв должен содержать не менее 3 символов</div>`;
+                return;
+            }
+            // Сохраняем отзыв в localStorage (просто для демонстрации)
+            const reviews = JSON.parse(localStorage.getItem('korochki_reviews')) || [];
+            reviews.push({ user: current.login, text, date: new Date().toLocaleDateString() });
+            localStorage.setItem('korochki_reviews', JSON.stringify(reviews));
+            document.getElementById('reviewMessage').innerHTML = `<div class="alert alert-success">Спасибо за ваш отзыв!</div>`;
+            document.getElementById('reviewText').value = '';
+        });
+
+        // Выход
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            sessionStorage.removeItem('korochki_current_user');
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>
